@@ -32,9 +32,17 @@ const SCAM_WORDS = [
   "pin bata", "पिन बता", "cvv", "सीवीवी", "link khol", "लिंक खोल", "kyc", "केवाईसी"
 ];
 const RIDE_WORDS = [
-  "ola", "ओला", "uber", "उबर", "cab", "कैब", "taxi", "टैक्सी", "gaadi", "gadi", "गाड़ी", "गाडी",
-  "auto", "ऑटो", "rapido", "रैपिडो", "ride", "राइड"
+  "ola", "ओला", "uber", "उबर", "cab", "कैब", "कैप", "taxi", "टैक्सी", "gaadi", "gadi", "गाड़ी", "गाडी",
+  "auto", "ऑटो", "rapido", "रैपिडो", "ride", "राइड",
+  // common speech-recognition mishearings of "Ola"
+  "ज्वाला", "ओले", "ओलो", "होला", "ओल्ला", "olla", "hola"
 ];
+// Words that are never part of a place name
+const NOT_PLACE = new Set([
+  ...RIDE_WORDS, "please", "plz", "ek", "one", "a", "the", "book", "karo", "kar", "do", "dena", "karna", "mujhe", "mere", "meri",
+  "liye", "ke", "ki", "ka", "ko", "se", "tak", "jana", "jaana", "hai", "abhi", "now", "for", "to", "me", "a",
+  "बुक", "करो", "कर", "दो", "देना", "करना", "मुझे", "मेरे", "मेरी", "लिए", "के", "की", "का", "को", "से", "तक", "जाना", "है", "एक", "अभी", "प्लीज़", "प्लीज"
+]);
 
 // Ready-made task recipes. Each step has Hindi and English text.
 const RECIPES = [
@@ -124,11 +132,10 @@ const RECIPES = [
 
 function cleanPlace(s) {
   return s
-    .replace(/\b(please|plz|ek|one|a)\b/gi, "")
-    .replace(/(ओला|उबर|कैब|टैक्सी|गाड़ी|गाडी|ऑटो|बुक|करो|कर दो|करना|मुझे|मेरे|मेरी|लिए|एक)/g, "")
-    .replace(/\b(ola|uber|cab|taxi|gaadi|gadi|auto|book|karo|kar do|karna|mujhe|ride)\b/gi, "")
-    .replace(/[.,!?।]/g, "")
-    .replace(/\s+/g, " ")
+    .replace(/[.,!?।]/g, " ")
+    .split(/\s+/)
+    .filter((w) => w && !NOT_PLACE.has(w.toLowerCase()))
+    .join(" ")
     .trim();
 }
 
@@ -147,6 +154,9 @@ function findDestination(text) {
       if (place && place.length > 1) return place;
     }
   }
+  // Fallback: whatever is left after removing ride/booking words, e.g. "अस्पताल की ओला बुक करो" -> "अस्पताल"
+  const rest = cleanPlace(text);
+  if (rest && rest.split(" ").length <= 4) return rest;
   return null;
 }
 
@@ -157,6 +167,8 @@ function ruleUnderstand(text) {
     return { intent: "book_ride", destination: findDestination(text) };
   }
   const r = RECIPES.find((r) => r.match.test(text));
+  // "X book karo" with no other match is almost always a ride
+  if (!r && /(book|बुक)/i.test(t)) return { intent: "book_ride", destination: findDestination(text) };
   if (r) {
     return {
       intent: "task",
