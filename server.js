@@ -130,6 +130,44 @@ const RECIPES = [
   }
 ];
 
+// ---------- Phone-call tasks (built from what the parent said) ----------
+function whoToCall(text) {
+  if (/(son|बेटे|बेटा|सन|beta|bete)/i.test(text)) return { hi: "आपके बेटे", en: "your son" };
+  if (/(daughter|बेटी|डॉटर|beti)/i.test(text)) return { hi: "आपकी बेटी", en: "your daughter" };
+  const m = text.match(/(\S+)\s+(?:ko|को)\s/i);
+  if (m && !NOT_PLACE.has(m[1].toLowerCase())) return { hi: m[1], en: m[1] };
+  return { hi: "आपके कॉन्टैक्ट", en: "your contact" };
+}
+
+function callTasks(text) {
+  // "Kal last call kisko kiya tha?" -> read the call history
+  if (/(last call|लास्ट कॉल|आख़िरी कॉल|आखिरी कॉल|किसको (कॉल|फोन|फ़ोन) किया|kisko (call|phone) kiya|kisne call kiya|किसने (कॉल|फोन|फ़ोन) किया|missed call|मिस्ड कॉल)/i.test(text)) {
+    return {
+      title: { hi: "कॉल हिस्ट्री देखना", en: "Check call history" }, app: "Phone", icon: "📞", money: 0,
+      steps: [
+        { hi: "फ़ोन ऐप खोल रहा हूँ", en: "Opening the Phone app" },
+        { hi: "Recent कॉल्स देख रहा हूँ", en: "Opening recent calls" },
+        { hi: "कल की कॉल्स पढ़ रहा हूँ", en: "Reading yesterday's calls" }
+      ],
+      done: { hi: "कल आपकी आख़िरी कॉल पिंकी को थी, शाम 7 बजकर 42 मिनट पर, 6 मिनट बात हुई।", en: "Your last call yesterday was to Pinky at 7:42 pm, for 6 minutes." }
+    };
+  }
+  // "Call my son" / "Beti ko phone lagao" / "Pinky ko call karo"
+  if (!/(video|वीडियो|विडियो)/i.test(text) && /(call|कॉल|फोन लगा|फ़ोन लगा|phone laga|फोन करो|फ़ोन करो|phone karo|baat kara|बात करा)/i.test(text)) {
+    const who = whoToCall(text);
+    return {
+      title: { hi: `${who.hi} को कॉल`, en: `Call ${who.en}` }, app: "Phone", icon: "📞", money: 0,
+      steps: [
+        { hi: "फ़ोन ऐप खोल रहा हूँ", en: "Opening the Phone app" },
+        { hi: `कॉन्टैक्ट्स में ${who.hi} को ढूँढ रहा हूँ`, en: `Finding ${who.en} in contacts` },
+        { hi: "कॉल बटन दबा रहा हूँ", en: "Tapping the call button" }
+      ],
+      done: { hi: `${who.hi} को कॉल लग रही है, फ़ोन कान पर लगाइए।`, en: `Calling ${who.en} now. Hold the phone to your ear.` }
+    };
+  }
+  return null;
+}
+
 function cleanPlace(s) {
   return s
     .replace(/[.,!?।]/g, " ")
@@ -166,6 +204,8 @@ function ruleUnderstand(text) {
   if (RIDE_WORDS.some((w) => t.includes(w)) || /(jana hai|jaana hai|जाना है)/i.test(t)) {
     return { intent: "book_ride", destination: findDestination(text) };
   }
+  const call = callTasks(text);
+  if (call) return { intent: "task", task: call };
   const r = RECIPES.find((r) => r.match.test(text));
   // "X book karo" with no other match is almost always a ride
   if (!r && /(book|बुक)/i.test(t)) return { intent: "book_ride", destination: findDestination(text) };
