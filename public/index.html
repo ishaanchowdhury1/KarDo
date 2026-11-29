@@ -18,8 +18,8 @@
   .side a { color:var(--brand); font-weight:600; }
   .side .status { margin-top:12px; font-size:12px; color:var(--muted); }
   .lang { margin-top:14px; display:flex; gap:8px; }
-  .lang button { border:2px solid var(--ink); background:#fff; border-radius:999px; padding:6px 14px; font-weight:600; cursor:pointer; }
-  .lang button.on { background:var(--ink); color:#fff; }
+  .lang select { border:2px solid var(--ink); background:#fff; border-radius:999px; padding:8px 14px; font-weight:600; font-size:15px; cursor:pointer; }
+  .langnote { font-size:12px; color:var(--muted); margin-top:6px; min-height:16px; }
 
   /* Phone */
   .phone { width:360px; height:740px; background:#111; border-radius:46px; padding:12px; box-shadow:0 30px 60px rgba(0,0,0,.25); position:relative; }
@@ -73,6 +73,21 @@
   .found h3 { color:var(--ok); } .found p { margin-top:6px; font-size:14px; line-height:1.5; }
   .searching { display:none; text-align:center; padding:20px; font-weight:600; } .searching.show { display:block; }
 
+  /* Generic task view */
+  #task { background:#f6f7fb; }
+  .task-top { background:#1d1d1f; color:#fff; padding:44px 18px 14px; font-weight:800; font-size:20px; }
+  .task-body { padding:16px; display:flex; flex-direction:column; gap:10px; flex:1; }
+  .task-body h3 { font-size:18px; }
+  .step { background:#fff; border-radius:12px; padding:12px 14px; font-size:15px; display:flex; gap:10px; align-items:center; opacity:.45; box-shadow:0 1px 4px rgba(0,0,0,.06); }
+  .step.active { opacity:1; border:2px solid var(--brand); }
+  .step.ok { opacity:1; }
+  .step .tick { width:22px; height:22px; border-radius:50%; border:2px solid #ccc; display:flex; align-items:center; justify-content:center; font-size:13px; flex:none; }
+  .step.ok .tick { background:var(--ok); border-color:var(--ok); color:#fff; }
+  .pin { display:none; background:#fff; border-radius:14px; padding:16px; text-align:center; line-height:1.6; }
+  .pin.show { display:block; } .pin .dots { letter-spacing:6px; font-size:20px; margin-top:6px; }
+  .done { display:none; background:#e9f8ef; color:#14532d; border-radius:14px; padding:14px; font-weight:600; }
+  .done.show { display:block; }
+
   /* Scam view */
   #scam { background:#fff0f0; align-items:center; justify-content:center; padding:30px; text-align:center; }
   #scam .big { font-size:80px; } #scam h2 { color:var(--bad); margin-top:10px; font-size:26px; }
@@ -96,17 +111,30 @@
 
 <div class="side">
   <h1>Kar<span>Do</span></h1>
-  <p><b>Bolo, aur ho gaya.</b> Parents just speak in Hindi or English, and KarDo uses the phone for them, step by step, out loud.</p>
+  <p><b>Bolo, aur ho gaya.</b> Parents just speak in Hindi, English, Hinglish or their own language, and KarDo uses the phone for them, step by step, out loud.</p>
   <div class="lang">
-    <button id="lang-hi" class="on">हिंदी</button>
-    <button id="lang-en">English</button>
+    <select id="langSel" aria-label="Language">
+      <option value="hi">हिंदी / Hinglish</option>
+      <option value="en">English</option>
+      <option value="bn">বাংলা Bengali</option>
+      <option value="ta">தமிழ் Tamil</option>
+      <option value="te">తెలుగు Telugu</option>
+      <option value="mr">मराठी Marathi</option>
+      <option value="gu">ગુજરાતી Gujarati</option>
+      <option value="kn">ಕನ್ನಡ Kannada</option>
+      <option value="ml">മലയാളം Malayalam</option>
+      <option value="pa">ਪੰਜਾਬੀ Punjabi</option>
+    </select>
   </div>
+  <div class="langnote" id="langNote"></div>
   <div class="try">
     <b>Try saying:</b>
-    🚕 “हॉस्पिटल के लिए ओला बुक करो”<br>
-    🚕 “Book a cab to Apollo Hospital”<br>
-    🚕 “ओला बुक करो” (KarDo will ask where)<br>
-    🚨 “उसको ओटीपी बता दो”
+    🚕 “Hospital ke liye Ola book kar do”<br>
+    📥 “Yeh file download kar do”<br>
+    🖼️ “Pinky ko photo bhej do”<br>
+    ⚡ “Bijli ka bill bhar do”<br>
+    🎵 “Bhajan laga do” · 🔠 “Font bada kar do”<br>
+    🚨 “Usko OTP bata du?”
   </div>
   <p style="margin-top:14px">👨‍👩‍👧 Open the <a href="/family.html" target="_blank">Family view</a> in another window to see what your son or daughter sees.</p>
   <details class="typebox"><summary>Mic not working? Type to test</summary>
@@ -141,7 +169,7 @@
         <div class="app"><i>📞</i>Phone</div>
         <div class="app"><i>▶️</i>YouTube</div>
         <div class="app"><i>⚡</i>Bijli Bill</div>
-        <div class="app"><i>🧡</i>KarDo</div>
+        <div class="app" id="taskIcon"><i id="taskIconEmoji">🧡</i><span id="taskIconName">KarDo</span></div>
       </div>
     </div>
 
@@ -163,6 +191,17 @@
       </div>
     </div>
 
+    <!-- Generic task runner (any app) -->
+    <div class="view" id="task">
+      <div class="task-top"><span id="taskApp">📱 App</span></div>
+      <div class="task-body">
+        <h3 id="taskTitle"></h3>
+        <div id="taskSteps"></div>
+        <div class="pin" id="pinBox">🔒 <b>UPI PIN</b><br><span id="pinText">Papa, apna PIN khud daaliye</span><div class="dots">● ● ● ●</div></div>
+        <div class="done" id="taskDone"></div>
+      </div>
+    </div>
+
     <!-- Scam warning -->
     <div class="view" id="scam">
       <div class="big">🛑</div>
@@ -175,27 +214,64 @@
 
 <script>
 const $ = (id) => document.getElementById(id);
-let lang = "hi";               // "hi" or "en"
-let state = "idle";            // idle | ask_destination | ask_confirm | busy
+let lang = "hi";               // hi, en, bn, ta, te, mr, gu, kn, ml, pa
+let state = "idle";            // idle | ask_destination | ask_confirm | ask_pay | busy
 let pending = {};              // data for the current task
 let parentName = "Papa";
+let aiKey = false;
+let translated = {};           // KarDo sentences in other languages (filled by the AI)
+
+const SPEECH_CODES = { hi:"hi-IN", en:"en-IN", bn:"bn-IN", ta:"ta-IN", te:"te-IN", mr:"mr-IN", gu:"gu-IN", kn:"kn-IN", ml:"ml-IN", pa:"pa-IN" };
+
+// Everything KarDo says, in Hindi and English. Other languages are translated by the AI.
+const P = {
+  greet:      { hi: "नमस्ते! मैं KarDo हूँ। बताइए, क्या करना है?", en: "Hello! I'm KarDo. Tell me what you need." },
+  tap:        { hi: "बटन दबाइए और बोलिए", en: "Tap the button and speak" },
+  listening:  { hi: "सुन रहा हूँ…", en: "Listening…" },
+  thinking:   { hi: "समझ रहा हूँ…", en: "Understanding…" },
+  askDest:    { hi: "ज़रूर। कहाँ जाना है?", en: "Sure. Where do you want to go?" },
+  booking:    { hi: "ठीक है, {dest} के लिए ओला बुक कर रहा हूँ।", en: "Okay, booking an Ola to {dest}." },
+  openOla:    { hi: "ओला खोल रहा हूँ।", en: "Opening Ola." },
+  enterDest:  { hi: "पता डाल रहा हूँ।", en: "Entering the destination." },
+  confirmRide:{ hi: "मिनी कैब मिल रही है, लगभग 182 रुपये, कैश में। बुक कर दूँ?", en: "A Mini cab is available for about 182 rupees, cash. Shall I book it?" },
+  findDriver: { hi: "ड्राइवर ढूँढ रहा हूँ।", en: "Finding a driver." },
+  booked:     { hi: "कैब बुक हो गई। रमेश भैया सफ़ेद वैगनआर में 4 मिनट में आ रहे हैं। मैंने आपके बच्चों को भी बता दिया है।", en: "Cab booked. Ramesh is coming in a white WagonR in 4 minutes. I've also told your children." },
+  cancelled:  { hi: "ठीक है, मैंने कुछ नहीं किया।", en: "Okay, I didn't do it." },
+  yesNo:      { hi: "माफ़ कीजिए, हाँ या नहीं बोलिए।", en: "Sorry, please say yes or no." },
+  starting:   { hi: "ठीक है, कर देता हूँ।", en: "Okay, doing it now." },
+  payAsk:     { hi: "{amount} रुपये लगेंगे। पैसे भरने से पहले आपके बच्चों को बता रहा हूँ। भर दूँ?", en: "This costs {amount} rupees. I'm informing your children first. Shall I pay?" },
+  enterPin:   { hi: "अब अपना UPI PIN खुद डालिए। PIN मैं कभी नहीं देखता।", en: "Now please enter your own UPI PIN. I never see your PIN." },
+  told:       { hi: "मैंने आपके बच्चों को भी बता दिया है।", en: "I've also told your children." },
+  scam:       { hi: "रुकिए! OTP, PIN या AnyDesk किसी को भी मत दीजिए। बैंक, पुलिस या कोई कंपनी कभी OTP नहीं माँगती। मैंने आपके बच्चों को अलर्ट भेज दिया है।", en: "Stop! Never share an OTP, PIN or AnyDesk with anyone. Banks, police or companies never ask for an OTP. I've alerted your children." },
+  unknown:    { hi: "यह काम मैं अभी सीख रहा हूँ। मैंने आपके बच्चों को बता दिया है, वो आपको कॉल करेंगे।", en: "I'm still learning this one. I've told your children, they will call you." },
+  noVoice:    { hi: "इस ब्राउज़र में माइक नहीं चलता, Chrome खोलिए", en: "Voice needs Chrome. Use the type box." }
+};
 
 // ---------- Helpers ----------
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-function show(view) { document.querySelectorAll(".view").forEach((v) => v.classList.toggle("show", v.id === view)); }
-function say(hi, en) {
-  $("reply").innerHTML = `<div class="hi">${lang === "hi" ? hi : en}</div>${lang === "hi" ? `<div class="en">${en}</div>` : ""}`;
-  $("cap").textContent = lang === "hi" ? hi : en;
-  return speak(lang === "hi" ? hi : en);
+function fill(str, vars = {}) { return str.replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? "")); }
+function T(key, vars) {
+  const p = P[key];
+  if (lang === "hi" || lang === "en") return fill(p[lang], vars);
+  return fill(translated[key] || p.en, vars);
 }
+function show(view) { document.querySelectorAll(".view").forEach((v) => v.classList.toggle("show", v.id === view)); }
+// Say something. "local" is what is spoken; "en" is shown small underneath as a subtitle.
+function sayText(local, en) {
+  $("reply").innerHTML = `<div class="hi">${local}</div>${lang !== "en" && en && en !== local ? `<div class="en">${en}</div>` : ""}`;
+  $("cap").textContent = local;
+  return speak(local);
+}
+function say(key, vars) { return sayText(T(key, vars), fill(P[key].en, vars)); }
 function speak(text) {
   return new Promise((resolve) => {
     if (!("speechSynthesis" in window)) return resolve();
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = lang === "hi" ? "hi-IN" : "en-IN";
+    const code = SPEECH_CODES[lang];
+    u.lang = code;
     const voices = speechSynthesis.getVoices();
-    const v = voices.find((v) => v.lang.toLowerCase().startsWith(lang === "hi" ? "hi" : "en-in")) ||
+    const v = voices.find((v) => v.lang.toLowerCase() === code.toLowerCase()) ||
               voices.find((v) => v.lang.toLowerCase().startsWith(lang));
     if (v) u.voice = v;
     u.rate = 0.95;
@@ -205,7 +281,8 @@ function speak(text) {
     speechSynthesis.speak(u);
   });
 }
-function hint(hi, en) { $("hint").textContent = lang === "hi" ? hi : en; }
+function hint(key) { $("hint").textContent = T(key); }
+function idle() { state = "idle"; hint("tap"); }
 async function notifyFamily(type, message) {
   try { await fetch("/api/events", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type, message }) }); } catch {}
 }
@@ -224,19 +301,20 @@ async function typeInto(el, text) {
   el.textContent = ""; el.classList.add("filled");
   for (const ch of text) { el.textContent += ch; await sleep(70); }
 }
+function endAutomation() { $("banner").classList.remove("show"); hideFinger(); show("kardo"); }
 
 // ---------- Speech recognition ----------
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let rec = null, listening = false;
 function startListening() {
-  if (!SR) { hint("इस ब्राउज़र में माइक नहीं चलता, Chrome खोलिए", "Voice needs Chrome. Use the type box below."); return; }
+  if (!SR) { hint("noVoice"); return; }
   if (listening || state === "busy") return;
   rec = new SR();
-  rec.lang = lang === "hi" ? "hi-IN" : "en-IN";
+  rec.lang = SPEECH_CODES[lang];
   rec.interimResults = true;
   rec.maxAlternatives = 1;
   let finalText = "";
-  rec.onstart = () => { listening = true; $("mic").classList.add("listening"); $("miniMic").classList.add("listening"); hint("सुन रहा हूँ…", "Listening…"); };
+  rec.onstart = () => { listening = true; $("mic").classList.add("listening"); $("miniMic").classList.add("listening"); hint("listening"); };
   rec.onresult = (e) => {
     let text = "";
     for (const r of e.results) { text += r[0].transcript; if (r.isFinal) finalText = text; }
@@ -246,15 +324,16 @@ function startListening() {
   rec.onend = () => {
     listening = false; $("mic").classList.remove("listening"); $("miniMic").classList.remove("listening");
     if (finalText.trim()) handle(finalText.trim());
-    else if (state === "idle") hint("बटन दबाइए और बोलिए", "Tap the button and speak");
+    else if (state === "idle") hint("tap");
   };
   rec.start();
 }
-async function ask(hi, en) { await say(hi, en); startListening(); }
+async function ask(key, vars) { await say(key, vars); startListening(); }
 
 // ---------- Main brain ----------
-const YES = /(haan|ha\b|han\b|yes|yeah|ok|okay|theek|thik|kar do|book karo|हाँ|हां|हान|हा\b|ठीक|कर दो|बुक करो|ओके)/i;
-const NO = /(nahi|nahin|no\b|mat|cancel|नहीं|नही|मत|कैंसल)/i;
+// Yes / no in Hindi, English, Hinglish and other Indian languages
+const YES = /(haan|ha\b|han\b|yes|yeah|ok|okay|theek|thik|kar do|book karo|bhar do|हाँ|हां|हान|हा\b|ठीक|कर दो|बुक करो|भर दो|ओके|হ্যাঁ|হ্যা|ঠিক|ஆம்|சரி|అవును|సరే|हो\b|होय|હા|ಹೌದು|ಸರಿ|അതെ|ശരി|ਹਾਂ|ਠੀਕ)/i;
+const NO = /(nahi|nahin|no\b|mat|cancel|rehne do|नहीं|नही|मत|रहने दो|कैंसल|না|வேண்டாம்|இல்லை|వద్దు|లేదు|नको|ના|ಬೇಡ|ഇല്ല|വേണ്ട|ਨਹੀਂ)/i;
 
 async function handle(text) {
   $("heard").textContent = "“" + text + "”";
@@ -262,95 +341,164 @@ async function handle(text) {
     const place = text.replace(/(के लिए|ke liye|जाना है|jana hai|jaana hai|तक|tak)/gi, "").trim();
     state = "busy"; return bookRide(place);
   }
-  if (state === "ask_confirm") {
-    if (NO.test(text)) { state = "idle"; show("kardo"); $("banner").classList.remove("show"); hideFinger();
-      return say("ठीक है, बुकिंग नहीं की।", "Okay, I did not book it."); }
-    if (YES.test(text)) { state = "busy"; return confirmRide(); }
-    return ask("माफ़ कीजिए, हाँ या नहीं बोलिए। बुक कर दूँ?", "Sorry, please say yes or no. Shall I book it?");
+  if (state === "ask_confirm" || state === "ask_pay") {
+    const which = state;
+    if (NO.test(text)) { endAutomation(); idle(); return say("cancelled"); }
+    if (YES.test(text)) { state = "busy"; return which === "ask_confirm" ? confirmRide() : payAndFinish(); }
+    await say("yesNo"); return startListening();
   }
 
   state = "busy";
-  hint("समझ रहा हूँ…", "Understanding…");
+  hint("thinking");
   let result = { intent: "unknown" };
   try {
-    const res = await fetch("/api/understand", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
+    const res = await fetch("/api/understand", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, lang }) });
     result = await res.json();
   } catch {}
 
   if (result.intent === "book_ride") {
-    if (!result.destination) { state = "ask_destination"; return ask("ज़रूर। कहाँ जाना है?", "Sure. Where do you want to go?"); }
+    if (!result.destination) { state = "ask_destination"; return ask("askDest"); }
     return bookRide(result.destination);
   }
+  if (result.intent === "task" && result.task) return runTask(result.task, text);
   if (result.intent === "scam") return scamGuard();
-  state = "idle";
-  hint("बटन दबाइए और बोलिए", "Tap the button and speak");
-  return say("यह काम मैं अभी सीख रहा हूँ। मैंने आपके बच्चों को बता दिया है, वो आपको कॉल करेंगे।",
-             "I'm still learning this one. I've told your children, they will call you.");
+  idle();
+  return say("unknown");
 }
 
-// ---------- Flow: book a ride ----------
+// ---------- Flow 1: book a ride (full mock Ola app) ----------
 async function bookRide(destination) {
   pending = { destination };
   $("banner").classList.add("show");
-  await say(`ठीक है, ${destination} के लिए ओला बुक कर रहा हूँ।`, `Okay, booking an Ola to ${destination}.`);
+  await say("booking", { dest: destination });
+  setHomeTask("🧡", "KarDo");
   show("home"); await sleep(500);
-  await say("ओला खोल रहा हूँ।", "Opening Ola.");
+  await say("openOla");
   await tap($("olaIcon"));
-  // reset Ola screen
   $("olaDest").textContent = "Where to?"; $("olaDest").classList.remove("filled");
   $("rides").classList.remove("show"); $("found").classList.remove("show"); $("searching").classList.remove("show");
   $("bookBtn").classList.remove("show"); document.querySelectorAll(".ride").forEach((r) => r.classList.remove("sel"));
   show("ola"); await sleep(400);
   await tap($("olaField"));
-  await say("पता डाल रहा हूँ।", "Entering the destination.");
+  await say("enterDest");
   await typeInto($("olaDest"), destination);
   $("rides").classList.add("show"); await sleep(500);
   await tap($("rideMini")); $("rideMini").classList.add("sel"); $("bookBtn").classList.add("show");
   hideFinger();
   state = "ask_confirm";
-  await ask(`मिनी कैब मिल रही है, लगभग 182 रुपये, कैश में। बुक कर दूँ?`, `A Mini cab is available for about 182 rupees, cash. Shall I book it?`);
+  await ask("confirmRide");
 }
 
 async function confirmRide() {
   await tap($("bookBtn")); hideFinger();
   $("bookBtn").classList.remove("show"); $("rides").classList.remove("show"); $("searching").classList.add("show");
-  await say("ड्राइवर ढूँढ रहा हूँ।", "Finding a driver.");
+  await say("findDriver");
   await sleep(1200);
   $("searching").classList.remove("show");
   $("found").innerHTML = `<h3>✅ Cab booked!</h3><p><b>Ramesh Kumar</b> · ⭐ 4.8<br>White WagonR · <b>WB 02 AK 4821</b><br>Arriving in <b>4 min</b> · ₹182 cash<br>To: ${pending.destination}</p>`;
   $("found").classList.add("show");
   notifyFamily("done", `🚕 ${parentName} booked an Ola Mini to ${pending.destination}. Driver Ramesh Kumar, WB 02 AK 4821, arriving in 4 min (~₹182 cash).`);
-  await say("कैब बुक हो गई। रमेश भैया सफ़ेद वैगनआर में 4 मिनट में आ रहे हैं। मैंने आपके बच्चों को भी बता दिया है।",
-            "Cab booked. Ramesh is coming in a white WagonR in 4 minutes. I've also told your children.");
+  await say("booked");
   await sleep(1500);
-  $("banner").classList.remove("show");
-  show("kardo"); state = "idle"; hint("बटन दबाइए और बोलिए", "Tap the button and speak");
+  endAutomation(); idle();
 }
 
-// ---------- Flow: scam guard ----------
+// ---------- Flow 2: any other phone task (download, send photo, bills, settings…) ----------
+function L(o) { // pick the right language from a {hi,en} or {local,en} object
+  if (!o) return "";
+  if (o.local) return lang === "en" ? (o.en || o.local) : o.local;
+  return lang === "hi" ? o.hi : (o.en || o.hi);
+}
+function setHomeTask(icon, name) { $("taskIconEmoji").textContent = icon; $("taskIconName").textContent = name; }
+
+async function runTask(task, heard) {
+  pending = { task, heard };
+  $("banner").classList.add("show");
+  await say("starting");
+  setHomeTask(task.icon, task.app);
+  show("home"); await sleep(400);
+  await tap($("taskIcon"));
+  $("taskApp").textContent = `${task.icon} ${task.app}`;
+  $("taskTitle").textContent = L(task.title);
+  $("taskSteps").innerHTML = task.steps.map((s, i) => `<div class="step" id="st${i}"><span class="tick"></span><span>${L(s)}</span></div>`).join("");
+  $("pinBox").classList.remove("show"); $("taskDone").classList.remove("show");
+  show("task"); await sleep(300);
+  for (let i = 0; i < task.steps.length; i++) {
+    const el = $("st" + i);
+    el.classList.add("active");
+    await tap(el);
+    await sayText(L(task.steps[i]), task.steps[i].en);
+    el.classList.remove("active"); el.classList.add("ok"); el.querySelector(".tick").textContent = "✓";
+  }
+  hideFinger();
+  if (task.money > 0) {
+    notifyFamily("approval", `💳 ${parentName} wants to pay ₹${task.money} for "${task.title.en}". KarDo is waiting for ${parentName} to confirm and enter their own UPI PIN.`);
+    state = "ask_pay";
+    return ask("payAsk", { amount: task.money });
+  }
+  return finishTask();
+}
+
+async function payAndFinish() {
+  $("pinBox").classList.add("show");
+  $("pinText").textContent = T("enterPin");
+  await say("enterPin");
+  await sleep(1800); // simulates the parent typing their own PIN
+  $("pinBox").classList.remove("show");
+  return finishTask();
+}
+
+async function finishTask() {
+  const { task, heard } = pending;
+  $("taskDone").textContent = "✅ " + L(task.done);
+  $("taskDone").classList.add("show");
+  notifyFamily("done", `✅ ${parentName} asked: "${heard}". KarDo did it in ${task.app}: ${task.steps.map((s) => s.en).join(" → ")}.${task.money ? ` Paid ₹${task.money}.` : ""}`);
+  await sayText(L(task.done) + " " + T("told"), (task.done.en || "") + " " + P.told.en);
+  await sleep(1500);
+  endAutomation(); idle();
+}
+
+// ---------- Flow 3: scam guard ----------
 async function scamGuard() {
   show("scam");
-  await say("रुकिए! OTP, PIN या AnyDesk किसी को भी मत दीजिए। बैंक, पुलिस या कोई कंपनी कभी OTP नहीं माँगती। मैंने आपके बच्चों को अलर्ट भेज दिया है।",
-            "Stop! Never share an OTP, PIN or AnyDesk with anyone. Banks, police or companies never ask for an OTP. I've alerted your children.");
+  await say("scam");
   await sleep(1500);
-  show("kardo"); state = "idle"; hint("बटन दबाइए और बोलिए", "Tap the button and speak");
+  show("kardo"); idle();
+}
+
+// ---------- Languages ----------
+async function setLang(l) {
+  lang = l;
+  $("langNote").textContent = "";
+  if (l !== "hi" && l !== "en") {
+    if (!aiKey) {
+      $("langNote").textContent = "AI key not set: KarDo will listen in this language but reply in English. Add GEMINI_API_KEY for full support.";
+      translated = {};
+    } else {
+      $("langNote").textContent = "Translating KarDo…";
+      try {
+        const phrases = Object.fromEntries(Object.entries(P).map(([k, v]) => [k, v.en]));
+        const res = await fetch("/api/translate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lang: l, phrases }) });
+        translated = res.ok ? await res.json() : {};
+        $("langNote").textContent = res.ok ? "✓ KarDo now speaks this language." : "Translation failed, replying in English.";
+      } catch { translated = {}; $("langNote").textContent = "Translation failed, replying in English."; }
+    }
+  }
+  hint("tap");
+  $("reply").innerHTML = `<div class="hi">${T("greet")}</div>${lang !== "en" ? `<div class="en">${P.greet.en}</div>` : ""}`;
 }
 
 // ---------- UI wiring ----------
 $("mic").onclick = () => { if (listening) rec.stop(); else startListening(); };
 $("miniMic").onclick = () => { if (listening) rec.stop(); else startListening(); };
 $("typeform").onsubmit = (e) => { e.preventDefault(); const t = $("typed").value.trim(); if (t) { $("typed").value = ""; handle(t); } };
-function setLang(l) {
-  lang = l; $("lang-hi").classList.toggle("on", l === "hi"); $("lang-en").classList.toggle("on", l === "en");
-  hint("बटन दबाइए और बोलिए", "Tap the button and speak");
-}
-$("lang-hi").onclick = () => setLang("hi");
-$("lang-en").onclick = () => setLang("en");
+$("langSel").onchange = (e) => setLang(e.target.value);
 setInterval(() => { const d = new Date(); $("clock").textContent = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); }, 1000);
 if ("speechSynthesis" in window) speechSynthesis.getVoices();
 fetch("/api/status").then((r) => r.json()).then((s) => {
   parentName = s.parentName || "Papa";
-  $("status").textContent = "Understanding engine: " + s.llm + (SR ? " · Voice: ready" : " · Voice: open in Chrome");
+  aiKey = !!s.ai;
+  $("status").textContent = "Understanding: " + s.llm + (SR ? " · Voice: ready" : " · Voice: open in Chrome");
 }).catch(() => { $("status").textContent = "Server not reachable"; });
 </script>
 </body>
