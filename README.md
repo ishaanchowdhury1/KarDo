@@ -48,7 +48,7 @@ Then open in **Google Chrome** (needed for browser speech recognition):
 
 Allow the microphone, tap 🎤 and speak. If there's no mic, use the "Type to test" box.
 
-**Live demo:** _add your Render link here_
+**Live demo:** https://kardo-nzkf.onrender.com (Family view: https://kardo-nzkf.onrender.com/family.html). Free hosting, so the first load may take ~50 seconds.
 
 ### Environment variables (all optional)
 Copy `.env.example` to `.env` to enable them. Without them, the app runs fully on built-in Hindi/English/Hinglish rules and shows "key not set" for AI-only features.
