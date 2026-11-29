@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>KarDo · Bolo, aur ho gaya</title>
+<style>
+  :root { --brand:#ff6b35; --ink:#1d1d1f; --muted:#6b6b70; --ok:#1f9d55; --bad:#d64545; --ola:#c7e33a; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family: -apple-system, "Segoe UI", Roboto, "Noto Sans Devanagari", sans-serif; background:#f3efe9; color:var(--ink);
+         min-height:100vh; display:flex; gap:40px; align-items:center; justify-content:center; padding:24px; flex-wrap:wrap; }
+  .side { max-width:340px; }
+  .side h1 { font-size:44px; letter-spacing:-1px; }
+  .side h1 span { color:var(--brand); }
+  .side p { color:var(--muted); margin-top:8px; line-height:1.5; }
+  .side .try { margin-top:18px; background:#fff; border-radius:14px; padding:14px 16px; font-size:14px; line-height:1.8; }
+  .side .try b { display:block; margin-bottom:4px; }
+  .side a { color:var(--brand); font-weight:600; }
+  .side .status { margin-top:12px; font-size:12px; color:var(--muted); }
+  .lang { margin-top:14px; display:flex; gap:8px; }
+  .lang button { border:2px solid var(--ink); background:#fff; border-radius:999px; padding:6px 14px; font-weight:600; cursor:pointer; }
+  .lang button.on { background:var(--ink); color:#fff; }
+
+  /* Phone */
+  .phone { width:360px; height:740px; background:#111; border-radius:46px; padding:12px; box-shadow:0 30px 60px rgba(0,0,0,.25); position:relative; }
+  .screen { width:100%; height:100%; background:#fff; border-radius:36px; overflow:hidden; position:relative; }
+  .view { position:absolute; inset:0; display:none; flex-direction:column; }
+  .view.show { display:flex; }
+
+  /* KarDo main view */
+  #kardo { background:linear-gradient(180deg,#fff7f2,#fff); align-items:center; padding:48px 24px 24px; }
+  #kardo .logo { font-size:30px; font-weight:800; } #kardo .logo span { color:var(--brand); }
+  #kardo .tag { color:var(--muted); font-size:15px; margin-top:2px; }
+  #mic { margin-top:48px; width:190px; height:190px; border-radius:50%; border:none; background:var(--brand); color:#fff; font-size:72px;
+         cursor:pointer; box-shadow:0 14px 30px rgba(255,107,53,.45); transition:transform .15s; }
+  #mic:active { transform:scale(.96); }
+  #mic.listening { animation:pulse 1.2s infinite; background:#e8471a; }
+  @keyframes pulse { 0%{box-shadow:0 0 0 0 rgba(255,107,53,.6)} 100%{box-shadow:0 0 0 36px rgba(255,107,53,0)} }
+  .hint { margin-top:22px; font-size:20px; font-weight:700; text-align:center; min-height:56px; }
+  .heard { margin-top:10px; font-size:15px; color:var(--muted); text-align:center; min-height:40px; font-style:italic; }
+  .reply { margin-top:auto; width:100%; background:#fff; border-radius:18px; padding:14px 16px; box-shadow:0 4px 18px rgba(0,0,0,.08); min-height:90px; }
+  .reply .hi { font-size:18px; font-weight:600; line-height:1.4; }
+  .reply .en { font-size:13px; color:var(--muted); margin-top:4px; }
+  .typebox { width:100%; margin-top:14px; font-size:12px; color:var(--muted); }
+  .typebox summary { cursor:pointer; }
+  .typebox form { display:flex; gap:6px; margin-top:6px; }
+  .typebox input { flex:1; padding:8px; border-radius:8px; border:1px solid #ddd; }
+  .typebox button { padding:8px 10px; border-radius:8px; border:none; background:var(--ink); color:#fff; }
+
+  /* Fake home screen */
+  #home { background:linear-gradient(160deg,#3a7bd5,#00d2ff); padding:60px 22px; }
+  .clock { color:#fff; font-size:52px; font-weight:300; text-align:center; }
+  .apps { display:grid; grid-template-columns:repeat(4,1fr); gap:20px 10px; margin-top:60px; }
+  .app { display:flex; flex-direction:column; align-items:center; gap:6px; color:#fff; font-size:11px; }
+  .app i { width:56px; height:56px; border-radius:15px; display:flex; align-items:center; justify-content:center; font-style:normal; font-size:26px; background:#fff; }
+
+  /* Fake Ola app */
+  #ola { background:#f5f5f5; }
+  .ola-top { background:#000; color:var(--ola); padding:44px 18px 14px; font-weight:800; font-size:22px; }
+  .map { height:230px; background: repeating-linear-gradient(45deg,#e7ecef 0 18px,#dfe5e8 18px 36px); position:relative; }
+  .map .pin { position:absolute; left:50%; top:45%; transform:translate(-50%,-50%); font-size:34px; }
+  .ola-body { padding:16px; flex:1; display:flex; flex-direction:column; gap:10px; }
+  .field { background:#fff; border-radius:12px; padding:14px; font-size:15px; display:flex; gap:10px; align-items:center; box-shadow:0 1px 4px rgba(0,0,0,.08); }
+  .field .dot { width:10px; height:10px; border-radius:50%; } .g{background:var(--ok)} .r{background:var(--bad)}
+  #olaDest { color:#999; } #olaDest.filled { color:var(--ink); font-weight:600; }
+  .rides { display:none; flex-direction:column; gap:8px; } .rides.show { display:flex; }
+  .ride { background:#fff; border-radius:12px; padding:12px 14px; display:flex; justify-content:space-between; align-items:center; border:2px solid transparent; }
+  .ride.sel { border-color:#000; }
+  .ride b { font-size:15px; } .ride small { color:var(--muted); display:block; }
+  .bookbtn { margin-top:auto; background:#000; color:var(--ola); text-align:center; padding:15px; border-radius:12px; font-weight:800; display:none; }
+  .bookbtn.show { display:block; }
+  .found { display:none; background:#fff; border-radius:14px; padding:16px; } .found.show { display:block; }
+  .found h3 { color:var(--ok); } .found p { margin-top:6px; font-size:14px; line-height:1.5; }
+  .searching { display:none; text-align:center; padding:20px; font-weight:600; } .searching.show { display:block; }
+
+  /* Scam view */
+  #scam { background:#fff0f0; align-items:center; justify-content:center; padding:30px; text-align:center; }
+  #scam .big { font-size:80px; } #scam h2 { color:var(--bad); margin-top:10px; font-size:26px; }
+  #scam p { margin-top:12px; font-size:17px; line-height:1.5; }
+
+  /* Automation overlay */
+  .banner { position:absolute; top:0; left:0; right:0; background:rgba(29,29,31,.92); color:#fff; padding:34px 14px 10px; font-size:13px; z-index:5; display:none; }
+  .banner.show { display:block; }
+  .banner b { color:var(--brand); }
+  .banner .cap { margin-top:4px; font-size:15px; font-weight:600; }
+  #miniMic { position:absolute; right:12px; bottom:8px; width:40px; height:40px; border-radius:50%; border:none; background:var(--brand); color:#fff; font-size:18px; cursor:pointer; }
+  #miniMic.listening { animation:pulse 1.2s infinite; }
+  .banner .cap { padding-right:48px; }
+  .finger { position:absolute; width:34px; height:34px; border-radius:50%; background:rgba(255,107,53,.55); border:3px solid #fff;
+            z-index:6; left:50%; top:110%; transition:left .6s ease, top .6s ease; pointer-events:none; }
+  .finger.tap { animation:tap .35s; }
+  @keyframes tap { 50% { transform:scale(.6); } }
+</style>
+</head>
+<body>
+
+<div class="side">
+  <h1>Kar<span>Do</span></h1>
+  <p><b>Bolo, aur ho gaya.</b> Parents just speak in Hindi or English, and KarDo uses the phone for them, step by step, out loud.</p>
+  <div class="lang">
+    <button id="lang-hi" class="on">हिंदी</button>
+    <button id="lang-en">English</button>
+  </div>
+  <div class="try">
+    <b>Try saying:</b>
+    🚕 “हॉस्पिटल के लिए ओला बुक करो”<br>
+    🚕 “Book a cab to Apollo Hospital”<br>
+    🚕 “ओला बुक करो” (KarDo will ask where)<br>
+    🚨 “उसको ओटीपी बता दो”
+  </div>
+  <p style="margin-top:14px">👨‍👩‍👧 Open the <a href="/family.html" target="_blank">Family view</a> in another window to see what your son or daughter sees.</p>
+  <details class="typebox"><summary>Mic not working? Type to test</summary>
+    <form id="typeform"><input id="typed" placeholder="hospital ke liye ola book karo" /><button>Go</button></form>
+  </details>
+  <div class="status" id="status">Checking…</div>
+</div>
+
+<div class="phone">
+  <div class="screen" id="screen">
+    <div class="banner" id="banner"><b>🤖 KarDo is using your phone</b><div class="cap" id="cap"></div><button id="miniMic" aria-label="Speak">🎤</button></div>
+    <div class="finger" id="finger"></div>
+
+    <!-- KarDo main -->
+    <div class="view show" id="kardo">
+      <div class="logo">Kar<span>Do</span></div>
+      <div class="tag">बोलो, और हो गया</div>
+      <button id="mic" aria-label="Tap and speak">🎤</button>
+      <div class="hint" id="hint">बटन दबाइए और बोलिए</div>
+      <div class="heard" id="heard"></div>
+      <div class="reply" id="reply"><div class="hi">नमस्ते! मैं KarDo हूँ। बताइए, क्या करना है?</div><div class="en">Hello! I'm KarDo. Tell me what you need.</div></div>
+    </div>
+
+    <!-- Fake phone home screen -->
+    <div class="view" id="home">
+      <div class="clock" id="clock">10:24</div>
+      <div class="apps">
+        <div class="app"><i>💬</i>WhatsApp</div>
+        <div class="app"><i>📷</i>Camera</div>
+        <div class="app"><i>💳</i>UPI</div>
+        <div class="app" id="olaIcon"><i style="background:#000">🚕</i>Ola</div>
+        <div class="app"><i>📞</i>Phone</div>
+        <div class="app"><i>▶️</i>YouTube</div>
+        <div class="app"><i>⚡</i>Bijli Bill</div>
+        <div class="app"><i>🧡</i>KarDo</div>
+      </div>
+    </div>
+
+    <!-- Fake Ola app -->
+    <div class="view" id="ola">
+      <div class="ola-top">OLA</div>
+      <div class="map"><div class="pin">📍</div></div>
+      <div class="ola-body">
+        <div class="field"><span class="dot g"></span>Current location · Home</div>
+        <div class="field" id="olaField"><span class="dot r"></span><span id="olaDest">Where to?</span></div>
+        <div class="rides" id="rides">
+          <div class="ride" id="rideAuto"><div><b>🛺 Auto</b><small>3 min away</small></div><b>₹96</b></div>
+          <div class="ride" id="rideMini"><div><b>🚗 Mini</b><small>4 min away · AC</small></div><b>₹182</b></div>
+          <div class="ride"><div><b>🚙 Prime Sedan</b><small>6 min away</small></div><b>₹240</b></div>
+        </div>
+        <div class="searching" id="searching">🔄 Finding your driver…</div>
+        <div class="found" id="found"></div>
+        <div class="bookbtn" id="bookBtn">Book Mini</div>
+      </div>
+    </div>
+
+    <!-- Scam warning -->
+    <div class="view" id="scam">
+      <div class="big">🛑</div>
+      <h2>रुकिए! यह धोखा हो सकता है</h2>
+      <p>OTP, PIN या AnyDesk किसी को भी मत दीजिए।<br><small>Never share an OTP, PIN or AnyDesk with anyone.</small></p>
+      <p>✅ आपके बच्चों को अलर्ट भेज दिया गया है।<br><small>Your children have been alerted.</small></p>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let lang = "hi";               // "hi" or "en"
+let state = "idle";            // idle | ask_destination | ask_confirm | busy
+let pending = {};              // data for the current task
+let parentName = "Papa";
+
+// ---------- Helpers ----------
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function show(view) { document.querySelectorAll(".view").forEach((v) => v.classList.toggle("show", v.id === view)); }
+function say(hi, en) {
+  $("reply").innerHTML = `<div class="hi">${lang === "hi" ? hi : en}</div>${lang === "hi" ? `<div class="en">${en}</div>` : ""}`;
+  $("cap").textContent = lang === "hi" ? hi : en;
+  return speak(lang === "hi" ? hi : en);
+}
+function speak(text) {
+  return new Promise((resolve) => {
+    if (!("speechSynthesis" in window)) return resolve();
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = lang === "hi" ? "hi-IN" : "en-IN";
+    const voices = speechSynthesis.getVoices();
+    const v = voices.find((v) => v.lang.toLowerCase().startsWith(lang === "hi" ? "hi" : "en-in")) ||
+              voices.find((v) => v.lang.toLowerCase().startsWith(lang));
+    if (v) u.voice = v;
+    u.rate = 0.95;
+    let done = false; const finish = () => { if (!done) { done = true; resolve(); } };
+    u.onend = finish; u.onerror = finish;
+    setTimeout(finish, 1500 + text.length * 90); // safety net if onend never fires
+    speechSynthesis.speak(u);
+  });
+}
+function hint(hi, en) { $("hint").textContent = lang === "hi" ? hi : en; }
+async function notifyFamily(type, message) {
+  try { await fetch("/api/events", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type, message }) }); } catch {}
+}
+
+// Animated "finger" that taps on elements inside the phone
+async function tap(el) {
+  const s = $("screen").getBoundingClientRect(), r = el.getBoundingClientRect(), f = $("finger");
+  f.style.left = (r.left - s.left + r.width / 2 - 17) + "px";
+  f.style.top = (r.top - s.top + r.height / 2 - 17) + "px";
+  await sleep(650);
+  f.classList.remove("tap"); void f.offsetWidth; f.classList.add("tap");
+  await sleep(350);
+}
+function hideFinger() { $("finger").style.top = "110%"; }
+async function typeInto(el, text) {
+  el.textContent = ""; el.classList.add("filled");
+  for (const ch of text) { el.textContent += ch; await sleep(70); }
+}
+
+// ---------- Speech recognition ----------
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, listening = false;
+function startListening() {
+  if (!SR) { hint("इस ब्राउज़र में माइक नहीं चलता, Chrome खोलिए", "Voice needs Chrome. Use the type box below."); return; }
+  if (listening || state === "busy") return;
+  rec = new SR();
+  rec.lang = lang === "hi" ? "hi-IN" : "en-IN";
+  rec.interimResults = true;
+  rec.maxAlternatives = 1;
+  let finalText = "";
+  rec.onstart = () => { listening = true; $("mic").classList.add("listening"); $("miniMic").classList.add("listening"); hint("सुन रहा हूँ…", "Listening…"); };
+  rec.onresult = (e) => {
+    let text = "";
+    for (const r of e.results) { text += r[0].transcript; if (r.isFinal) finalText = text; }
+    $("heard").textContent = "“" + text + "”";
+  };
+  rec.onerror = () => {};
+  rec.onend = () => {
+    listening = false; $("mic").classList.remove("listening"); $("miniMic").classList.remove("listening");
+    if (finalText.trim()) handle(finalText.trim());
+    else if (state === "idle") hint("बटन दबाइए और बोलिए", "Tap the button and speak");
+  };
+  rec.start();
+}
+async function ask(hi, en) { await say(hi, en); startListening(); }
+
+// ---------- Main brain ----------
+const YES = /(haan|ha\b|han\b|yes|yeah|ok|okay|theek|thik|kar do|book karo|हाँ|हां|हान|हा\b|ठीक|कर दो|बुक करो|ओके)/i;
+const NO = /(nahi|nahin|no\b|mat|cancel|नहीं|नही|मत|कैंसल)/i;
+
+async function handle(text) {
+  $("heard").textContent = "“" + text + "”";
+  if (state === "ask_destination") {
+    const place = text.replace(/(के लिए|ke liye|जाना है|jana hai|jaana hai|तक|tak)/gi, "").trim();
+    state = "busy"; return bookRide(place);
+  }
+  if (state === "ask_confirm") {
+    if (NO.test(text)) { state = "idle"; show("kardo"); $("banner").classList.remove("show"); hideFinger();
+      return say("ठीक है, बुकिंग नहीं की।", "Okay, I did not book it."); }
+    if (YES.test(text)) { state = "busy"; return confirmRide(); }
+    return ask("माफ़ कीजिए, हाँ या नहीं बोलिए। बुक कर दूँ?", "Sorry, please say yes or no. Shall I book it?");
+  }
+
+  state = "busy";
+  hint("समझ रहा हूँ…", "Understanding…");
+  let result = { intent: "unknown" };
+  try {
+    const res = await fetch("/api/understand", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
+    result = await res.json();
+  } catch {}
+
+  if (result.intent === "book_ride") {
+    if (!result.destination) { state = "ask_destination"; return ask("ज़रूर। कहाँ जाना है?", "Sure. Where do you want to go?"); }
+    return bookRide(result.destination);
+  }
+  if (result.intent === "scam") return scamGuard();
+  state = "idle";
+  hint("बटन दबाइए और बोलिए", "Tap the button and speak");
+  return say("यह काम मैं अभी सीख रहा हूँ। मैंने आपके बच्चों को बता दिया है, वो आपको कॉल करेंगे।",
+             "I'm still learning this one. I've told your children, they will call you.");
+}
+
+// ---------- Flow: book a ride ----------
+async function bookRide(destination) {
+  pending = { destination };
+  $("banner").classList.add("show");
+  await say(`ठीक है, ${destination} के लिए ओला बुक कर रहा हूँ।`, `Okay, booking an Ola to ${destination}.`);
+  show("home"); await sleep(500);
+  await say("ओला खोल रहा हूँ।", "Opening Ola.");
+  await tap($("olaIcon"));
+  // reset Ola screen
+  $("olaDest").textContent = "Where to?"; $("olaDest").classList.remove("filled");
+  $("rides").classList.remove("show"); $("found").classList.remove("show"); $("searching").classList.remove("show");
+  $("bookBtn").classList.remove("show"); document.querySelectorAll(".ride").forEach((r) => r.classList.remove("sel"));
+  show("ola"); await sleep(400);
+  await tap($("olaField"));
+  await say("पता डाल रहा हूँ।", "Entering the destination.");
+  await typeInto($("olaDest"), destination);
+  $("rides").classList.add("show"); await sleep(500);
+  await tap($("rideMini")); $("rideMini").classList.add("sel"); $("bookBtn").classList.add("show");
+  hideFinger();
+  state = "ask_confirm";
+  await ask(`मिनी कैब मिल रही है, लगभग 182 रुपये, कैश में। बुक कर दूँ?`, `A Mini cab is available for about 182 rupees, cash. Shall I book it?`);
+}
+
+async function confirmRide() {
+  await tap($("bookBtn")); hideFinger();
+  $("bookBtn").classList.remove("show"); $("rides").classList.remove("show"); $("searching").classList.add("show");
+  await say("ड्राइवर ढूँढ रहा हूँ।", "Finding a driver.");
+  await sleep(1200);
+  $("searching").classList.remove("show");
+  $("found").innerHTML = `<h3>✅ Cab booked!</h3><p><b>Ramesh Kumar</b> · ⭐ 4.8<br>White WagonR · <b>WB 02 AK 4821</b><br>Arriving in <b>4 min</b> · ₹182 cash<br>To: ${pending.destination}</p>`;
+  $("found").classList.add("show");
+  notifyFamily("done", `🚕 ${parentName} booked an Ola Mini to ${pending.destination}. Driver Ramesh Kumar, WB 02 AK 4821, arriving in 4 min (~₹182 cash).`);
+  await say("कैब बुक हो गई। रमेश भैया सफ़ेद वैगनआर में 4 मिनट में आ रहे हैं। मैंने आपके बच्चों को भी बता दिया है।",
+            "Cab booked. Ramesh is coming in a white WagonR in 4 minutes. I've also told your children.");
+  await sleep(1500);
+  $("banner").classList.remove("show");
+  show("kardo"); state = "idle"; hint("बटन दबाइए और बोलिए", "Tap the button and speak");
+}
+
+// ---------- Flow: scam guard ----------
+async function scamGuard() {
+  show("scam");
+  await say("रुकिए! OTP, PIN या AnyDesk किसी को भी मत दीजिए। बैंक, पुलिस या कोई कंपनी कभी OTP नहीं माँगती। मैंने आपके बच्चों को अलर्ट भेज दिया है।",
+            "Stop! Never share an OTP, PIN or AnyDesk with anyone. Banks, police or companies never ask for an OTP. I've alerted your children.");
+  await sleep(1500);
+  show("kardo"); state = "idle"; hint("बटन दबाइए और बोलिए", "Tap the button and speak");
+}
+
+// ---------- UI wiring ----------
+$("mic").onclick = () => { if (listening) rec.stop(); else startListening(); };
+$("miniMic").onclick = () => { if (listening) rec.stop(); else startListening(); };
+$("typeform").onsubmit = (e) => { e.preventDefault(); const t = $("typed").value.trim(); if (t) { $("typed").value = ""; handle(t); } };
+function setLang(l) {
+  lang = l; $("lang-hi").classList.toggle("on", l === "hi"); $("lang-en").classList.toggle("on", l === "en");
+  hint("बटन दबाइए और बोलिए", "Tap the button and speak");
+}
+$("lang-hi").onclick = () => setLang("hi");
+$("lang-en").onclick = () => setLang("en");
+setInterval(() => { const d = new Date(); $("clock").textContent = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); }, 1000);
+if ("speechSynthesis" in window) speechSynthesis.getVoices();
+fetch("/api/status").then((r) => r.json()).then((s) => {
+  parentName = s.parentName || "Papa";
+  $("status").textContent = "Understanding engine: " + s.llm + (SR ? " · Voice: ready" : " · Voice: open in Chrome");
+}).catch(() => { $("status").textContent = "Server not reachable"; });
+</script>
+</body>
+</html>
