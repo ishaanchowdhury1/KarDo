@@ -140,8 +140,10 @@ function whoToCall(text) {
 }
 
 function callTasks(text) {
-  // "Kal last call kisko kiya tha?" -> read the call history
-  if (/(last call|लास्ट कॉल|आख़िरी कॉल|आखिरी कॉल|किसको (कॉल|फोन|फ़ोन) किया|kisko (call|phone) kiya|kisne call kiya|किसने (कॉल|फोन|फ़ोन) किया|missed call|मिस्ड कॉल)/i.test(text)) {
+  // "Kal last call kisko kiya tha?" / "Whom did I call yesterday?" -> read the call history
+  const CALL_WORD = /(call|कॉल|phone|फोन|फ़ोन)/i;
+  const HISTORY_WORD = /(last|लास्ट|आख़िरी|आखिरी|yesterday|यस्टरडे|recent|रीसेंट|missed|मिस्ड|who|whom|व्हू|व्होम|हू\s|did|डिड|किसको|किसने|kisko|kisne|कल|kal\s|history|हिस्ट्री)/i;
+  if (CALL_WORD.test(text) && HISTORY_WORD.test(text) && !/(laga|लगा|karo|करो|kar do|कर दो|my son|माय सन|daughter|डॉटर)/i.test(text)) {
     return {
       title: { hi: "कॉल हिस्ट्री देखना", en: "Check call history" }, app: "Phone", icon: "📞", money: 0,
       steps: [
