@@ -1,0 +1,12 @@
+{
+  "name": "kardo",
+  "version": "1.0.0",
+  "description": "KarDo - Bolo, aur ho gaya. A voice-first assistant that uses the phone for Indian parents.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}
